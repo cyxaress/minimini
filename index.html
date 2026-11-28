@@ -1,0 +1,1132 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#060814">
+<title>Yarım Işık</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#060814;--navy:#0b1230;--deep:#101a40;--wine:#4a1230;--wine2:#8a2650;
+  --moon:#efe6cf;--lamp:#ffd48a;--hot:#ff9d4d;--silver:#a9c4ee;--mute:#8f93b0;
+  --line:rgba(239,230,207,.18);
+  --serif:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:"Jost","Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--ink);color:var(--moon);font-family:var(--sans);overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:relative;flex:1;min-height:0}
+
+/* HUD */
+.hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;z-index:6;transition:opacity .9s;gap:10px}
+.hud.hide{opacity:0;pointer-events:none}
+.hud .ch{font:500 11px var(--sans);letter-spacing:.34em;text-transform:uppercase;color:var(--mute);min-width:90px}
+.hud .gems{display:flex;gap:7px}
+.gem{width:7px;height:7px;transform:rotate(45deg);border:1px solid rgba(239,230,207,.35);transition:.8s}
+.gem.on{background:var(--lamp);border-color:var(--lamp);box-shadow:0 0 10px var(--lamp)}
+.hud .btns{display:flex;gap:8px;min-width:90px;justify-content:flex-end}
+.ibtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(8,12,30,.45);backdrop-filter:blur(6px);display:grid;place-items:center;transition:.3s}
+.ibtn:hover,.ibtn:focus-visible{border-color:var(--lamp);box-shadow:0 0 16px rgba(255,212,138,.25);outline:0}
+.ibtn svg{width:19px;height:19px;stroke:var(--moon);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* Views */
+.view{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:0 16px 20px;animation:vin 1.1s ease both}
+.view.out{animation:vout .7s ease both;pointer-events:none}
+@keyframes vin{from{opacity:0;filter:blur(8px);transform:translateY(12px)}to{opacity:1;filter:none;transform:none}}
+@keyframes vout{to{opacity:0;filter:blur(6px)}}
+.top{flex:1;min-height:0;width:100%;max-width:640px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dock{width:min(560px,100%);display:flex;flex-direction:column;align-items:center;gap:12px;min-height:60px;justify-content:flex-end}
+
+/* Dialogue: cam panel */
+.say{width:100%;padding:20px 22px 22px;min-height:136px;background:linear-gradient(180deg,rgba(12,16,40,.7),rgba(6,8,22,.88));border:1px solid var(--line);border-radius:3px 24px 3px 24px;backdrop-filter:blur(10px);position:relative;cursor:pointer;animation:vin .6s ease both;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.say::before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:2px;background:linear-gradient(var(--lamp),transparent);opacity:.8}
+.say .who{font:500 10.5px var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--lamp);margin-bottom:9px;min-height:13px}
+.say.d::before{background:linear-gradient(var(--silver),transparent)}
+.say.d .who{color:var(--silver)}
+.say .tx{font:400 clamp(19px,4.8vw,23px)/1.5 var(--serif);color:var(--moon);min-height:3em}
+.say.n .tx{font-style:italic;color:#d8d2bf}
+.say.d .tx{color:#e3edff}
+.say .nx{position:absolute;right:18px;bottom:12px;width:9px;height:9px;border-right:1.5px solid var(--lamp);border-bottom:1.5px solid var(--lamp);transform:rotate(45deg);opacity:0;animation:nx 1.5s infinite}
+.say.rdy .nx{opacity:1}
+@keyframes nx{50%{transform:rotate(45deg) translate(3px,3px)}}
+
+/* Choices: stone tablets */
+.opts{width:100%;display:flex;flex-direction:column;gap:10px}
+.opts .pr{font:italic 400 clamp(18px,4.5vw,21px)/1.4 var(--serif);color:var(--moon);text-align:center;margin-bottom:4px;opacity:.9}
+.opt{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-left:2px solid rgba(255,212,138,.6);background:rgba(8,12,30,.72);backdrop-filter:blur(8px);border-radius:2px 16px 2px 16px;font:400 clamp(17px,4.4vw,20px)/1.35 var(--serif);animation:vin .7s ease both;position:relative;overflow:hidden;transition:.35s}
+.opt .rn{font:500 11px var(--sans);letter-spacing:.2em;color:var(--lamp);min-width:22px}
+.opt::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,212,138,.2),transparent 70%);transform:translateX(-101%);transition:transform .5s}
+.opt:hover::after,.opt:focus-visible::after{transform:none}
+.opt:hover,.opt:focus-visible{border-color:var(--lamp);outline:0}
+.opt small{display:block;font:300 12px var(--sans);letter-spacing:.04em;color:var(--mute);margin-top:3px}
+.opt.pick{border-color:var(--lamp);box-shadow:0 0 28px rgba(255,212,138,.35)}
+.opt.pick::after{transform:none}
+.opts.done .opt:not(.pick){opacity:0;transform:translateY(8px);pointer-events:none}
+.opts.done{pointer-events:none}
+
+/* Title card */
+.card{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:4;animation:vin 1.4s ease both}
+.card.out{animation:vout 1s ease both}
+.card .k{font:500 12px var(--sans);letter-spacing:.6em;color:var(--lamp);margin-bottom:16px;text-transform:uppercase}
+.card h2{font:italic 300 clamp(40px,11vw,76px)/1 var(--serif);letter-spacing:.02em;text-shadow:0 0 40px rgba(255,212,138,.35)}
+.card .rule{width:1px;height:46px;margin:22px auto 0;background:linear-gradient(var(--lamp),transparent);animation:grow 2s ease both}
+@keyframes grow{from{height:0}}
+
+/* Splash */
+.splash{justify-content:center;text-align:center;padding-bottom:6vh}
+.splash .pre{font:500 11px var(--sans);letter-spacing:.7em;color:var(--silver);margin-bottom:22px;opacity:0;animation:fadeup 2s .6s ease forwards}
+.splash h1{font:italic 300 clamp(50px,15vw,128px)/.95 var(--serif);display:flex;flex-direction:column;align-items:center;gap:0}
+.splash h1 span{display:block;opacity:0;letter-spacing:.5em;filter:blur(10px);animation:ltr 3.2s cubic-bezier(.2,.7,.2,1) forwards}
+.splash h1 span:nth-child(2){animation-delay:.9s;color:var(--lamp);text-shadow:0 0 50px rgba(255,180,90,.55)}
+@keyframes ltr{to{opacity:1;letter-spacing:.06em;filter:none}}
+.splash .sub{margin-top:26px;font:italic 400 clamp(17px,4.4vw,22px) var(--serif);color:#cfc9b8;opacity:0;animation:fadeup 2s 2.4s ease forwards}
+.splash .go{margin-top:44px;display:flex;flex-direction:column;gap:12px;align-items:center;opacity:0;animation:fadeup 1.6s 3.2s ease forwards}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.btn{padding:15px 34px;border:1px solid var(--lamp);color:var(--lamp);font:500 12px var(--sans);letter-spacing:.4em;text-transform:uppercase;background:rgba(255,212,138,.06);border-radius:40px;transition:.4s;min-height:48px}
+.btn:hover,.btn:focus-visible{background:var(--lamp);color:var(--ink);box-shadow:0 0 36px rgba(255,212,138,.5);outline:0}
+.btn.ghost{border-color:var(--line);color:var(--mute);background:none;padding:10px 22px;font-size:10.5px}
+.btn.ghost:hover{background:none;color:var(--moon);box-shadow:none;border-color:var(--moon)}
+
+/* Name form */
+.ask{width:100%;display:flex;flex-direction:column;gap:14px;align-items:center;animation:vin .8s ease both}
+.ask label{font:italic 400 clamp(20px,5vw,24px) var(--serif)}
+.ask input{width:100%;text-align:center;background:transparent;border:0;border-bottom:1px solid var(--lamp);padding:10px;font:italic 400 30px var(--serif);color:var(--lamp);outline:0;-webkit-user-select:text;user-select:text;border-radius:0}
+.ask input:focus{box-shadow:0 12px 24px -16px var(--lamp)}
+
+/* Rhythm */
+.sigs{display:flex;flex-direction:column;gap:18px;align-items:center;width:100%}
+.sigrow{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sigrow b{font:500 10px var(--sans);letter-spacing:.4em;color:var(--mute)}
+.sigrow.e b{color:var(--silver)}.sigrow.w b{color:var(--lamp)}
+.slots{display:flex;gap:10px;height:22px;align-items:center}
+.slot{height:10px;border-radius:6px;border:1px solid rgba(239,230,207,.25);transition:.25s}
+.slot.S{width:10px}.slot.L{width:38px}
+.slot.on.e{background:var(--silver);border-color:var(--silver);box-shadow:0 0 14px var(--silver)}
+.slot.on.w{background:var(--lamp);border-color:var(--lamp);box-shadow:0 0 14px var(--lamp)}
+.slot.bad{background:var(--wine2);border-color:var(--wine2)}
+.slots.hid .slot.e{opacity:.12}
+.endh{font:italic 300 clamp(46px,13vw,92px)/1 var(--serif);text-shadow:0 0 50px rgba(255,200,120,.5);margin:6px 0 16px}
+.endbox{padding:34px 26px;text-align:center;background:radial-gradient(closest-side,rgba(4,6,16,.86) 0,rgba(4,6,16,.66) 55%,transparent 100%);animation:vin 1.6s both}
+.endp{font:italic 400 clamp(18px,4.5vw,22px)/1.5 var(--serif);color:#d8d2bf;max-width:30em;margin:0 auto}
+.round{font:italic 400 18px var(--serif);color:var(--mute);height:26px;text-align:center}
+.lampbtn{margin-bottom:34px;width:140px;height:140px;border-radius:50%;position:relative;touch-action:none;background:radial-gradient(circle at 50% 42%,#fff6dc 0,#ffd48a 28%,#c26a2c 62%,#3a1420 100%);box-shadow:0 0 50px rgba(255,170,80,.35),inset 0 0 30px rgba(0,0,0,.4);transition:transform .12s,box-shadow .2s,filter .2s;filter:saturate(.8) brightness(.8)}
+.lampbtn::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px solid rgba(255,212,138,.3);animation:ring 2.6s infinite}
+@keyframes ring{from{transform:scale(.9);opacity:.8}to{transform:scale(1.25);opacity:0}}
+.lampbtn.dn{transform:scale(.95);filter:none;box-shadow:0 0 110px rgba(255,190,100,.85),inset 0 0 30px rgba(255,255,255,.35)}
+.lampbtn.dn.long{box-shadow:0 0 150px rgba(255,220,150,1),inset 0 0 40px #fff}
+.lampbtn.lock{opacity:.45;pointer-events:none}
+.lampbtn span{position:absolute;inset:auto 0 -30px;text-align:center;font:500 10px var(--sans);letter-spacing:.35em;color:var(--mute)}
+
+/* Radio */
+.radio{width:100%;background:linear-gradient(160deg,#2b1020,#140913);border:1px solid rgba(255,212,138,.28);border-radius:16px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 0 40px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:12px}
+.radio .hd{display:flex;justify-content:space-between;font:500 10px var(--sans);letter-spacing:.3em;color:var(--lamp)}
+.radio .hd i{font-style:normal;color:var(--mute)}
+.radio canvas{width:100%;height:64px;display:block;background:#0a0508;border-radius:8px;border:1px solid rgba(255,212,138,.15)}
+.rtext{font:400 clamp(17px,4.4vw,20px)/1.45 var(--serif);min-height:5.8em;color:#ffe9c2;letter-spacing:.01em;word-break:break-word}
+.rtext .g{color:#a9763f;opacity:.7}
+.ticks{height:14px;background:repeating-linear-gradient(90deg,rgba(255,212,138,.5) 0 1px,transparent 1px 12px);margin-top:4px;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.dialr{-webkit-appearance:none;appearance:none;width:100%;height:46px;background:transparent;touch-action:none;outline:0;margin:0}
+.dialr::-webkit-slider-runnable-track{height:2px;background:rgba(255,212,138,.45)}
+.dialr::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:44px;border-radius:6px;margin-top:-21px;background:linear-gradient(#f7e2b0,#b98a45);box-shadow:0 0 18px rgba(255,200,120,.5);border:0}
+.dialr::-moz-range-track{height:2px;background:rgba(255,212,138,.45)}
+.dialr::-moz-range-thumb{width:30px;height:44px;border-radius:6px;background:linear-gradient(#f7e2b0,#b98a45);box-shadow:0 0 18px rgba(255,200,120,.5);border:0}
+.dialr:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--moon),0 0 22px var(--lamp)}
+.rcap{font:italic 400 16px var(--serif);color:var(--mute);text-align:center;min-height:22px}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3a2a1a;margin-right:8px;transition:.4s}
+.led.on{background:var(--hot);box-shadow:0 0 12px var(--hot)}
+
+/* Constellation */
+.field{position:relative;width:100%;height:100%;max-height:420px;touch-action:none}
+.field svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.field line{stroke:var(--lamp);stroke-width:1.5;stroke-linecap:round;filter:drop-shadow(0 0 5px var(--lamp))}
+.field line.faint{opacity:.35;stroke-dasharray:3 6}
+.field line.fin{stroke-width:2.2;filter:drop-shadow(0 0 10px #fff)}
+.st{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;display:grid;place-items:center;touch-action:none}
+.st i{width:9px;height:9px;border-radius:50%;background:#cfd8f3;box-shadow:0 0 10px rgba(190,210,255,.7);transition:.3s}
+.st.lit i{background:#fff;transform:scale(2.2);box-shadow:0 0 24px 6px rgba(255,230,170,.95)}
+.st.ok i{background:var(--lamp);box-shadow:0 0 16px 3px rgba(255,212,138,.9)}
+.st.bad i{background:var(--wine2);box-shadow:0 0 16px 4px var(--wine2)}
+.st.dec{pointer-events:none}.st.dec i{width:4px;height:4px;opacity:.5}
+.field .tag{position:absolute;left:0;right:0;bottom:-6px;text-align:center;font:italic 400 17px var(--serif);color:var(--mute);pointer-events:none}
+
+/* Storm lantern */
+.lantern{position:relative;width:min(300px,78vw);aspect-ratio:300/340;touch-action:none}
+.lantern canvas{width:100%;height:100%;display:block}
+.zones{position:absolute;inset:0;display:flex}
+.zones div{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:500 10px var(--sans);letter-spacing:.3em;color:rgba(239,230,207,.35)}
+.zones div.on{background:linear-gradient(90deg,rgba(169,196,238,.14),transparent)}
+.zones div+div.on{background:linear-gradient(270deg,rgba(169,196,238,.14),transparent)}
+.meter{width:min(300px,78vw);height:3px;background:rgba(239,230,207,.14);border-radius:3px;overflow:hidden;margin-top:12px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--hot),var(--lamp))}
+.hint{font:italic 400 17px var(--serif);color:var(--mute);margin-top:10px;text-align:center;min-height:24px}
+
+/* Tide */
+.track{width:100%;position:relative;height:84px;margin-top:6px}
+.track .ln{position:absolute;left:4%;right:4%;top:46px;height:2px;background:linear-gradient(90deg,var(--lamp),rgba(239,230,207,.25) 50%,var(--silver));opacity:.7}
+.track .ru{position:absolute;left:50%;top:26px;width:22px;height:22px;margin-left:-11px;border:1px solid var(--moon);transform:rotate(45deg);opacity:.5}
+.track .who{position:absolute;top:34px;width:24px;height:24px;margin-left:-12px;border-radius:50%;transition:left .12s linear}
+.track .who.w{background:var(--lamp);box-shadow:0 0 22px 4px rgba(255,200,110,.8)}
+.track .who.e{background:var(--silver);box-shadow:0 0 22px 4px rgba(170,200,255,.8)}
+.track .who.wet{animation:wet .5s}
+@keyframes wet{50%{transform:scale(.5);opacity:.4}}
+.walk{width:128px;height:128px;border-radius:50%;border:1px solid var(--lamp);background:radial-gradient(circle,rgba(255,212,138,.22),rgba(255,212,138,.04) 70%);font:500 11px var(--sans);letter-spacing:.35em;color:var(--lamp);touch-action:none;transition:.2s;position:relative}
+.walk.dn{background:radial-gradient(circle,rgba(255,212,138,.6),rgba(255,212,138,.1) 70%);box-shadow:0 0 60px rgba(255,200,110,.6);transform:scale(.96)}
+.warn{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:linear-gradient(0deg,rgba(120,170,255,.35),transparent 45%)}
+.warn.on{animation:warn 1.2s ease}
+@keyframes warn{0%{opacity:0}70%{opacity:.5}100%{opacity:1}}
+.warn.hit{opacity:0;transition:opacity 1s}
+
+/* Lens union */
+.lens{width:min(300px,74vw);aspect-ratio:1}
+.lens svg{width:100%;height:100%;overflow:visible}
+.lens .hl,.lens .hr{transition:transform .08s linear}
+.uni{width:100%;display:flex;flex-direction:column;gap:6px;align-items:center}
+.uni .dialr{max-width:420px}
+.flash{position:fixed;inset:0;background:#fff7e0;z-index:20;pointer-events:none;opacity:0}
+.flash.go{animation:fl 2.6s ease}
+@keyframes fl{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+
+/* Letter */
+.letterwrap{flex:1;min-height:0;width:100%;max-width:620px;display:flex;align-items:center;justify-content:center;padding-top:4px}
+.letter{width:100%;max-height:100%;overflow-y:auto;background:linear-gradient(180deg,#eee0bf,#e2d0a6);color:#2b1a14;padding:28px 26px;border-radius:3px;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 90px rgba(255,200,120,.2);font:italic 400 clamp(16px,min(4.4vw,2.3vh + 1px),21px)/1.55 var(--serif);animation:unfold 1.4s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 0;scrollbar-width:thin;scrollbar-color:#b79a64 transparent;-webkit-user-select:text;user-select:text}
+.letter p{margin-bottom:.9em}
+.letter .sg{text-align:right;font-size:1.15em;margin:0}
+.letter .hl{background:linear-gradient(transparent 55%,rgba(194,106,44,.4) 55%);font-style:normal;font-weight:600}
+.letter.secret{background:linear-gradient(180deg,#1b1030,#2a1230);color:var(--moon);box-shadow:0 0 100px rgba(255,160,200,.25)}
+.letter.secret .big{font:italic 300 clamp(30px,8vw,46px)/1.25 var(--serif);text-align:center;color:var(--lamp);text-shadow:0 0 30px rgba(255,190,110,.6);margin:10px 0 18px}
+@keyframes unfold{from{opacity:0;transform:perspective(900px) rotateX(-40deg) scaleY(.3)}}
+.endrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.endtag{font:500 10.5px var(--sans);letter-spacing:.4em;color:var(--lamp);text-align:center;margin-bottom:10px;text-transform:uppercase}
+
+/* Sheet (book / menu) */
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(4,6,16,.84);backdrop-filter:blur(14px);display:flex;justify-content:center;animation:vin .5s ease both;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.sheet .in{width:min(620px,100%);display:flex;flex-direction:column;padding:18px 18px 12px;min-height:0}
+.sheet h3{font:italic 300 36px var(--serif);color:var(--lamp);display:flex;justify-content:space-between;align-items:center}
+.sheet .list{flex:1;min-height:0;overflow-y:auto;margin:14px 0;display:flex;flex-direction:column;gap:12px;padding-right:4px;scrollbar-width:thin;scrollbar-color:#4a4f70 transparent}
+.mem{padding:14px 16px;border-left:2px solid var(--wine2);background:rgba(74,18,48,.28);border-radius:0 14px 14px 0}
+.mem b{display:block;font:500 10px var(--sans);letter-spacing:.3em;color:var(--lamp);text-transform:uppercase;margin-bottom:6px}
+.mem p{font:400 18px/1.45 var(--serif);color:#e8e1cc}
+.mem.lock{border-color:var(--line);background:rgba(255,255,255,.02)}
+.mem.lock p{color:var(--mute);font-style:italic}
+.words{display:flex;flex-wrap:wrap;gap:6px 12px;font:italic 400 24px var(--serif);padding:12px 4px}
+.words span{color:var(--lamp);text-shadow:0 0 14px rgba(255,200,110,.5)}
+.words span.no{color:rgba(239,230,207,.18);text-shadow:none}
+.sheet .foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding-top:8px}
+
+/* Toast + shooting star */
+.toast{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:25;padding:10px 20px;border:1px solid var(--line);background:rgba(8,12,30,.85);backdrop-filter:blur(8px);border-radius:30px;font:italic 400 18px var(--serif);animation:toast 3.4s ease both;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.shoot{position:fixed;left:0;top:0;width:68px;height:68px;margin:-34px 0 0 -34px;z-index:9;cursor:pointer}
+.shoot::before{content:"";position:absolute;right:50%;top:50%;width:120px;height:2px;transform-origin:right center;transform:translateY(-1px) rotate(var(--a,18deg));background:linear-gradient(90deg,transparent,#fff)}
+.shoot::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#fff;box-shadow:0 0 14px 5px rgba(255,235,190,.9)}
+
+/* Desktop polish */
+@media (min-width:900px){
+  .hud{padding:18px 28px}
+  .say{padding:26px 30px 28px}
+  .view{padding-bottom:34px}
+}
+@media (max-height:640px){
+  .lampbtn{width:104px;height:104px}.walk{width:104px;height:104px}.say{min-height:112px;padding:14px 18px 18px}
+  .say .tx{font-size:18px}.card h2{font-size:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="app">
+  <header class="hud hide" id="hud"></header>
+  <main id="stage"></main>
+</div>
+<script>
+/* ===== YARIM IŞIK — çekirdek: yardımcılar, kayıt, ses ===== */
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---- Kayıt (LocalStorage) ---- */
+const SAVE_KEY = 'yarim-isik-v1';
+const fresh = () => ({ ch: 0, name: '', item: '', tone: '', share: '', starName: '', gave: null, meet: '', fear: false, words: [], mem: [], sound: true });
+let S = (function () {
+  try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && typeof j === 'object') return Object.assign(fresh(), j); } catch (e) { }
+  return fresh();
+})();
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+/* keepWords: "yeniden oyna" kayan yıldız sözlerini korur */
+function resetSave(keepWords) {
+  const w = keepWords ? S.words.slice() : [], snd = S.sound;
+  S = fresh(); S.words = w; S.sound = snd; save();
+}
+const fmt = s => String(s).replace(/\{n\}/g, S.name || 'Yolcu');
+
+/* ---- Ses: tamamen üretken (dosya yok) ---- */
+const Au = {
+  ctx: null, master: null, noise: null, amb: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const c = this.ctx = new C();
+      this.master = c.createGain(); this.master.gain.value = S.sound ? .85 : 0; this.master.connect(c.destination);
+      const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      let b = 0; for (let i = 0; i < len; i++) { b = (b + (Math.random() * 2 - 1) * .06) * .985; d[i] = b * 6; }
+      this.noise = buf; this.ambient();
+    } catch (e) { this.ctx = null; }
+  },
+  setOn(on) { S.sound = on; save(); if (this.master) this.master.gain.setTargetAtTime(on ? .85 : 0, this.ctx.currentTime, .1); },
+  ambient() {
+    const c = this.ctx, g = c.createGain(); g.gain.value = .0001; g.gain.exponentialRampToValueAtTime(.5, c.currentTime + 6); g.connect(this.master);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.connect(g);
+    [55, 82.41, 110.3, 164.9].forEach((f, i) => {
+      const o = c.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = i * 4 - 6;
+      const og = c.createGain(); og.gain.value = [.07, .05, .03, .015][i]; o.connect(og); og.connect(lp); o.start();
+    });
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .07; lg.gain.value = 180; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    const n = c.createBufferSource(); n.buffer = this.noise; n.loop = true;
+    const nf = c.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 380;
+    const ng = c.createGain(); ng.gain.value = .05; n.connect(nf); nf.connect(ng); ng.connect(g); n.start();
+    const l2 = c.createOscillator(), l2g = c.createGain(); l2.frequency.value = .11; l2g.gain.value = .035; l2.connect(l2g); l2g.connect(ng.gain); l2.start();
+    this.amb = { wind: nf, vol: ng };
+  },
+  /* fırtına: rüzgârı güçlendir */
+  storm(k) { if (!this.amb) return; const t = this.ctx.currentTime; this.amb.wind.frequency.setTargetAtTime(380 + k * 900, t, 1.2); this.amb.vol.gain.setTargetAtTime(.05 + k * .12, t, 1.2); },
+  tone(f, d = .5, type = 'sine', v = .12, when = 0, slide = 0) {
+    if (!this.ctx || !S.sound) return; const c = this.ctx, t = c.currentTime + when;
+    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + d + .05);
+  },
+  note(i, v = .12) { const sc = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3]; this.tone(sc[i % 8], .9, 'sine', v); this.tone(sc[i % 8] * 2, .5, 'triangle', v * .25); },
+  chime() { [0, 2, 4, 5, 7].forEach((n, i) => this.tone([261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3][n] * 2, 1.4, 'sine', .08, i * .12)); },
+  blip(f = 660) { this.tone(f, .12, 'square', .03); },
+  lampOn() {
+    if (!this.ctx || !S.sound || this._lamp) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.value = 196; g.gain.value = .0001; g.gain.exponentialRampToValueAtTime(.16, c.currentTime + .04);
+    o.connect(g); g.connect(this.master); o.start(); this._lamp = { o, g };
+  },
+  lampOff() { const l = this._lamp; if (!l) return; this._lamp = null; const t = this.ctx.currentTime; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(.0001, t, .05); l.o.stop(t + .3); },
+  thunder() {
+    if (!this.ctx || !S.sound) return; const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noise;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 220; const g = c.createGain();
+    g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.9, c.currentTime + .08); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + 2.4);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(); s.stop(c.currentTime + 2.6);
+  },
+  wave() {
+    if (!this.ctx || !S.sound) return; const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noise;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = .5; const g = c.createGain(); const t = c.currentTime;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.7, t + .7); g.gain.exponentialRampToValueAtTime(.0001, t + 1.8);
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(1200, t + .8);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(); s.stop(t + 2);
+  },
+  /* telsiz paraziti: set(clarity 0..1, pitch) */
+  radio() {
+    if (!this.ctx) return { set() { }, stop() { } }; const c = this.ctx;
+    const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = 2.2;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = .4;
+    const ng = c.createGain(); ng.gain.value = .0001; s.connect(bp); bp.connect(ng); ng.connect(this.master); s.start();
+    const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = 300; og.gain.value = .0001; o.connect(og); og.connect(this.master); o.start();
+    return {
+      set(cl, p) { const t = c.currentTime; ng.gain.setTargetAtTime((1 - cl) * .22 + .01, t, .08); og.gain.setTargetAtTime(cl * cl * .07, t, .08); o.frequency.setTargetAtTime(220 + p * 330, t, .1); bp.frequency.setTargetAtTime(900 + p * 2400, t, .1); },
+      stop() { const t = c.currentTime; ng.gain.setTargetAtTime(.0001, t, .1); og.gain.setTargetAtTime(.0001, t, .1); setTimeout(() => { try { s.stop(); o.stop(); } catch (e) { } }, 500); }
+    };
+  }
+
+};
+/* ===== Gökyüzü: tek canvas, bütün atmosfer burada ===== */
+const Sky = (() => {
+  const cv = $('#sky'), g = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1, t = 0, last = 0, hz = 0;
+  /* P: şimdiki değerler, T: hedef değerler. Sahneler Sky.set({...}) ile hedefi değiştirir. */
+  const P = { storm: 0, beamW: .55, beamE: 0, tide: 0, moon: .12, merge: 0, rise: 0, dim: 0 };
+  const T = Object.assign({}, P);
+  const RATE = { rise: .25, moon: .5, tide: .35, storm: .6, merge: .5, beamW: 1.4, beamE: 1.4, dim: 1 };
+  let stars = [], parts = [], rain = [], clouds = [], moonCv = null, moonF = -1, flash = 0;
+
+  function resize() {
+    W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, W < 700 ? 1.5 : 2);
+    cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    hz = H * .62;
+    const n = clamp(Math.round(W * H / 5200), 70, 240);
+    stars = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.pow(Math.random(), 1.3) * hz * .96, r: Math.random() * 1.2 + .25, ph: Math.random() * 6.28, sp: rnd(.6, 2.2) }));
+    parts = Array.from({ length: 26 }, () => ({ x: Math.random() * W, y: hz + Math.random() * (H - hz) * .8, v: rnd(4, 14), r: rnd(.8, 2.2), ph: Math.random() * 6.28 }));
+    rain = Array.from({ length: W < 700 ? 70 : 130 }, () => ({ x: Math.random() * W, y: Math.random() * H, l: rnd(10, 22), v: rnd(700, 1100) }));
+    clouds = Array.from({ length: 7 }, (_, i) => ({ x: Math.random() * W, y: rnd(.03, .3) * H, r: rnd(.25, .5) * W, v: rnd(6, 16) }));
+    moonF = -1;
+  }
+  const moonR = () => clamp(Math.min(W, H) * .07, 26, 62);
+  function buildMoon(f) {
+    const r = moonR(), s = Math.ceil(r * 2 + 4); moonCv = moonCv || document.createElement('canvas'); moonCv.width = moonCv.height = s;
+    const m = moonCv.getContext('2d'); m.clearRect(0, 0, s, s);
+    const gr = m.createRadialGradient(s * .42, s * .4, r * .1, s / 2, s / 2, r); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(1, '#e3d4b0');
+    m.fillStyle = gr; m.beginPath(); m.arc(s / 2, s / 2, r, 0, 6.2832); m.fill();
+    if (f < .98) { m.globalCompositeOperation = 'destination-out'; m.beginPath(); m.arc(s / 2 + 2 * r * f + 1, s / 2, r * 1.02, 0, 6.2832); m.fill(); m.globalCompositeOperation = 'source-over'; }
+    moonF = f;
+  }
+
+  function lighthouse(x, by, h, ph, bright, rgb, dir) {
+    const w = h * .2, topW = h * .13, ty = by - h;
+    g.fillStyle = '#04050d';
+    g.beginPath(); g.ellipse(x, by + 2, h * .62, h * .09, 0, Math.PI, 0); g.fill();
+    g.beginPath(); g.moveTo(x - w, by); g.lineTo(x - topW, ty); g.lineTo(x + topW, ty); g.lineTo(x + w, by); g.closePath(); g.fill();
+    g.fillRect(x - topW * 1.45, ty - 3, topW * 2.9, 4);
+    g.fillRect(x - topW * .8, ty - h * .1, topW * 1.6, h * .1);
+    g.beginPath(); g.moveTo(x - topW * 1.05, ty - h * .1); g.lineTo(x, ty - h * .2); g.lineTo(x + topW * 1.05, ty - h * .1); g.fill();
+    g.strokeStyle = 'rgba(200,215,255,.16)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - w, by); g.lineTo(x - topW, ty); g.stroke();
+    const ly = ty - h * .05;
+    if (bright > .02) {
+      const r = h * (.35 + .5 * bright); const gl = g.createRadialGradient(x, ly, 0, x, ly, r);
+      gl.addColorStop(0, `rgba(${rgb},${.85 * bright})`); gl.addColorStop(.25, `rgba(${rgb},${.25 * bright})`); gl.addColorStop(1, `rgba(${rgb},0)`);
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.fillRect(x - r, ly - r, r * 2, r * 2);
+      g.fillStyle = `rgba(255,248,225,${bright})`; g.fillRect(x - topW * .55, ly - h * .035, topW * 1.1, h * .07);
+      /* ışın */
+      const o = -.045 + Math.sin(t * .55 + ph) * .15 * (1 - P.merge), a = dir === 1 ? o : Math.PI - o, sp = .04 + .022 * bright, L = W * 1.15;
+      const ex = x + Math.cos(a) * L, ey = ly + Math.sin(a) * L;
+      const bg = g.createLinearGradient(x, ly, ex, ey); bg.addColorStop(0, `rgba(${rgb},${.5 * bright})`); bg.addColorStop(.6, `rgba(${rgb},${.1 * bright})`); bg.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = bg; g.beginPath(); g.moveTo(x, ly);
+      g.lineTo(x + Math.cos(a - sp) * L, ly + Math.sin(a - sp) * L); g.lineTo(x + Math.cos(a + sp) * L, ly + Math.sin(a + sp) * L); g.closePath(); g.fill();
+      g.globalCompositeOperation = 'source-over';
+    } else { g.fillStyle = '#0c1020'; g.fillRect(x - topW * .55, ly - h * .035, topW * 1.1, h * .07); }
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) { last = now; return; }
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt;
+    for (const k in P) P[k] += (T[k] - P[k]) * Math.min(1, dt * (RATE[k] || 1));
+    flash = Math.max(0, flash - dt * 2.2);
+    const st = P.storm, hs = clamp(H * .2, 92, 200), mx = clamp(W * .14, 50, 230);
+
+    /* gökyüzü */
+    const sg = g.createLinearGradient(0, 0, 0, hz);
+    sg.addColorStop(0, `rgb(${lerp(5, 10, st) | 0},${lerp(7, 10, st) | 0},${lerp(20, 18, st) | 0})`);
+    sg.addColorStop(.6, `rgb(${lerp(14, 16, st) | 0},${lerp(22, 20, st) | 0},${lerp(58, 34, st) | 0})`);
+    sg.addColorStop(1, `rgb(${lerp(58, 30, st) | 0},${lerp(24, 22, st) | 0},${lerp(60, 40, st) | 0})`);
+    g.fillStyle = sg; g.fillRect(0, 0, W, hz + 1);
+
+    /* yıldızlar */
+    const sa = 1 - st * .9;
+    for (const s of stars) { const a = (.35 + .65 * Math.abs(Math.sin(t * s.sp + s.ph))) * sa; if (a < .03) continue; g.fillStyle = `rgba(235,240,255,${a})`; g.fillRect(s.x, s.y, s.r, s.r); }
+
+    /* ay */
+    if (P.moon > .02 || T.moon > .02) {
+      if (Math.abs(moonF - T.moon) > .015) buildMoon(clamp(T.moon, .05, 1));
+      const r = moonR(), mxp = W * .64, myTarget = H * .17, my = lerp(hz + r * 2, myTarget, 1 - Math.pow(1 - clamp(P.rise, 0, 1), 3));
+      const ma = (1 - st * .85) * clamp(P.rise * 1.4, 0, 1);
+      g.globalAlpha = ma; const gl = g.createRadialGradient(mxp, my, r * .6, mxp, my, r * 4.5);
+      gl.addColorStop(0, 'rgba(255,240,205,.3)'); gl.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = gl; g.fillRect(mxp - r * 5, my - r * 5, r * 10, r * 10);
+      if (moonCv) g.drawImage(moonCv, mxp - moonCv.width / 2, my - moonCv.height / 2);
+      g.globalAlpha = 1; Sky._m = { x: mxp, y: my, r, a: ma };
+    }
+
+    /* bulutlar (fırtına) */
+    if (st > .02) for (const c of clouds) {
+      c.x += c.v * dt * (1 + st * 3); if (c.x - c.r > W) c.x = -c.r;
+      const cg = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r); cg.addColorStop(0, `rgba(8,8,18,${.7 * st})`); cg.addColorStop(1, 'rgba(8,8,18,0)');
+      g.fillStyle = cg; g.fillRect(c.x - c.r, c.y - c.r, c.r * 2, c.r * 2);
+    }
+
+    /* deniz */
+    const seaG = g.createLinearGradient(0, hz, 0, H);
+    seaG.addColorStop(0, `rgb(${lerp(26, 14, st) | 0},${lerp(30, 20, st) | 0},${lerp(70, 36, st) | 0})`); seaG.addColorStop(1, '#050712');
+    g.fillStyle = seaG; g.fillRect(0, hz, W, H - hz);
+    const sea = H - hz, amp = 1.2 + st * 4, sh = 1 - P.tide * .75;
+    /* ay yansıması + dalga çizgileri */
+    g.lineWidth = 1;
+    for (let i = 0; i < 30; i++) {
+      const u = i / 30, y = hz + Math.pow(u, 1.5) * sea * .98 + 2, off = Math.sin(t * .9 + i * 1.7) * amp * (1 + u * 3);
+      const mm = Sky._m, near = mm ? Math.max(0, 1 - Math.abs(W * .64 - (W * .5 + off * 6)) / (W * .5)) : 0;
+      g.strokeStyle = `rgba(${st > .3 ? '150,170,220' : '255,236,190'},${(.05 + .09 * near * (mm ? mm.a : 0)) * sh * (.4 + u)})`;
+      const x0 = W * .64 - W * (.04 + u * .12) + off, w = W * (.08 + u * .24);
+      g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke();
+      g.strokeStyle = `rgba(120,150,230,${.06 * sh})`; g.beginPath();
+      const xs = ((i * 211) % W) + off * 3; g.moveTo(xs, y); g.lineTo(xs + W * .18, y); g.stroke();
+    }
+    /* çekilen deniz: kum yolu */
+    const tide = P.tide;
+    if (tide > .01) {
+      const cy = hz + sea * .17, w = (W - mx * 2) * .5 * tide, hh = sea * .09 * tide;
+      const sg2 = g.createLinearGradient(0, cy - hh, 0, cy + hh); sg2.addColorStop(0, '#4b3f5c'); sg2.addColorStop(.5, '#6a5568'); sg2.addColorStop(1, '#241d3a');
+      g.fillStyle = sg2; g.beginPath(); g.ellipse(W / 2, cy, w + mx * .6, hh, 0, 0, 6.2832); g.fill();
+      g.strokeStyle = `rgba(255,236,200,${.18 * tide})`; g.beginPath(); g.ellipse(W / 2, cy - hh * .25, w * .9, hh * .5, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+      if (tide > .55) {
+        const a = clamp((tide - .55) / .45, 0, 1), rh = hs * .42 * a, rw = hs * .2;
+        g.fillStyle = '#05060f'; g.beginPath(); g.moveTo(W / 2 - rw, cy); g.lineTo(W / 2 - rw * .7, cy - rh * .6); g.lineTo(W / 2 - rw * .35, cy - rh); g.lineTo(W / 2 - rw * .05, cy - rh * .8); g.lineTo(W / 2 + rw * .4, cy - rh * .5); g.lineTo(W / 2 + rw * .75, cy - rh * .3); g.lineTo(W / 2 + rw, cy); g.closePath(); g.fill();
+        Sky._ruin = { x: W / 2, y: cy - rh * .6 };
+      }
+    }
+    /* fenerler */
+    const wy = hz + 3;
+    lighthouse(mx, wy, hs, 0, P.beamW, '255,206,130', 1);
+    lighthouse(W - mx, wy, hs, 2, P.beamE, '170,200,255', -1);
+
+    /* birleşik ışık: ortadaki eski kuleden yükselen sütun */
+    if (P.merge > .01) {
+      const m = P.merge, cx = W / 2, cy = hz + sea * .17 - hs * .22;
+      g.globalCompositeOperation = 'lighter';
+      const pg = g.createLinearGradient(0, cy, 0, 0); pg.addColorStop(0, `rgba(255,236,200,${.75 * m})`); pg.addColorStop(1, 'rgba(255,236,200,0)');
+      g.fillStyle = pg; const pw = 14 + Math.sin(t * 2) * 2; g.beginPath(); g.moveTo(cx - pw, cy); g.lineTo(cx - pw * 3, 0); g.lineTo(cx + pw * 3, 0); g.lineTo(cx + pw, cy); g.fill();
+      const rg = g.createRadialGradient(cx, cy, 0, cx, cy, hs * 1.4); rg.addColorStop(0, `rgba(255,240,210,${.8 * m})`); rg.addColorStop(1, 'rgba(255,200,130,0)');
+      g.fillStyle = rg; g.fillRect(cx - hs * 1.4, cy - hs * 1.4, hs * 2.8, hs * 2.8);
+      for (let i = 0; i < 3; i++) { const q = (t * .25 + i / 3) % 1; g.strokeStyle = `rgba(255,236,200,${.35 * m * (1 - q)})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, cy + hs * .2, q * W * .45, q * W * .06, 0, 0, 6.2832); g.stroke(); }
+      g.globalCompositeOperation = 'source-over';
+    }
+
+    /* kıvılcımlar / ateş böcekleri */
+    if (st < .5) {
+      g.globalCompositeOperation = 'lighter';
+      for (const p of parts) {
+        p.y -= p.v * dt; p.x += Math.sin(t * .5 + p.ph) * 8 * dt; if (p.y < hz * .55) { p.y = H + 4; p.x = Math.random() * W; }
+        const a = (.25 + .35 * Math.sin(t * 1.3 + p.ph)) * (1 - st * 2) * (P.merge > .3 ? 1.4 : 1);
+        g.fillStyle = `rgba(255,200,130,${Math.max(0, a)})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.2832); g.fill();
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+    /* yağmur */
+    if (st > .1) {
+      g.strokeStyle = `rgba(170,190,235,${.35 * st})`; g.lineWidth = 1; g.beginPath();
+      for (const r of rain) { r.y += r.v * dt; r.x -= r.v * .22 * dt; if (r.y > H) { r.y = -20; r.x = Math.random() * (W + 200); } g.moveTo(r.x, r.y); g.lineTo(r.x + r.l * .22, r.y - r.l); }
+      g.stroke();
+    }
+    /* vinyet + şimşek */
+    const vg = g.createRadialGradient(W / 2, H * .5, Math.min(W, H) * .3, W / 2, H * .5, Math.max(W, H) * .8);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(2,3,10,${.55 + P.dim * .3})`); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    if (flash > .01) { g.fillStyle = `rgba(210,225,255,${flash * .45})`; g.fillRect(0, 0, W, H); }
+  }
+
+  addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
+  return {
+    set(o) { Object.assign(T, o); }, snap(o) { Object.assign(T, o); Object.assign(P, o); },
+    lightning() { flash = 1; setTimeout(() => { flash = .8; }, 140); Au.thunder(); },
+    get P() { return P; }, get T() { return T; }
+  };
+})();
+/* ===== Arayüz: sahne yönetimi, diyalog, seçimler, defter, kayan yıldızlar ===== */
+const stage = $('#stage'), hud = $('#hud');
+let cur = null;
+const WORDS = ['Her', 'gece', 'seni', 'bekleyen', 'ışıktım'];
+const ROMAN = ['I', 'II', 'III', 'IV'];
+const ICON = {
+  book: '<svg viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5C20 4.7 19.3 4 18.5 4H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg>',
+  on: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>',
+  off: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l4 5M20 9.5l-4 5"/></svg>'
+};
+
+function mount(cls) {
+  if (cur) { const o = cur; o.classList.add('out'); setTimeout(() => o.remove(), 750); }
+  const v = el('div', 'view ' + (cls || '')); v.top = el('div', 'top'); v.dock = el('div', 'dock');
+  v.append(v.top, v.dock); stage.appendChild(v); cur = v; return v;
+}
+
+/* ---- HUD ---- */
+function buildHud() {
+  hud.innerHTML = '<div class="ch" id="chLabel"></div><div class="gems" id="gems"></div><div class="btns"><button class="ibtn" id="bBook" aria-label="Anılar defteri">' + ICON.book + '</button><button class="ibtn" id="bSnd" aria-label="Ses"></button></div>';
+  $('#bBook').onclick = () => openSheet(); $('#bSnd').onclick = () => { Au.init(); Au.setOn(!S.sound); sndIcon(); };
+  sndIcon(); gems();
+}
+function sndIcon() { $('#bSnd').innerHTML = S.sound ? ICON.on : ICON.off; }
+function gems() { const g = $('#gems'); g.innerHTML = ''; if (!S.words.length) return; for (let i = 0; i < 5; i++) g.appendChild(el('i', 'gem' + (S.words.includes(i) ? ' on' : ''))); }
+function hudLabel(s) { $('#chLabel').textContent = s || ''; }
+
+function toast(msg) { const t = el('div', 'toast'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3500); }
+
+/* ---- Diyalog: ['n'|'d'|'y', 'metin'] ---- */
+function say(v, lines) {
+  return new Promise(async resolve => {
+    const box = el('div', 'say'); box.innerHTML = '<div class="who"></div><div class="tx"></div><i class="nx"></i>';
+    v.dock.innerHTML = ''; v.dock.appendChild(box);
+    const who = $('.who', box), tx = $('.tx', box);
+    for (const [sp, raw] of lines) {
+      const text = fmt(raw); box.className = 'say ' + sp.toLowerCase() + ' ';
+      who.textContent = sp === 'd' ? 'Berat · telsiz' : sp === 'D' ? 'Berat' : sp === 'y' ? (S.name || 'Sen') : '';
+      tx.textContent = ''; box.classList.remove('rdy');
+      await new Promise(next => {
+        let i = 0, typing = true, timer = null;
+        const finish = () => { typing = false; clearInterval(timer); tx.textContent = text; box.classList.add('rdy'); };
+        timer = setInterval(() => { i += 1; tx.textContent = text.slice(0, i); if (i % 3 === 0 && sp === 'd') Au.blip(520 + (i % 5) * 40); if (i >= text.length) finish(); }, 24);
+        const adv = e => {
+          if (e && e.type === 'keydown' && !(e.code === 'Space' || e.code === 'Enter')) return;
+          if (e && e.type === 'keydown') e.preventDefault();
+          if (typing) { finish(); return; }
+          box.removeEventListener('click', adv); document.removeEventListener('keydown', adv); next();
+        };
+        box.addEventListener('click', adv); document.addEventListener('keydown', adv);
+      });
+    }
+    box.style.transition = 'opacity .5s'; box.style.opacity = 0; await sleep(450); box.remove(); resolve();
+  });
+}
+
+/* ---- Seçim: [{t, s?}] -> index ---- */
+function choose(v, opts, prompt) {
+  return new Promise(res => {
+    v.dock.innerHTML = ''; const wrap = el('div', 'opts'); v.dock.appendChild(wrap);
+    if (prompt) wrap.appendChild(el('div', 'pr', esc(fmt(prompt))));
+    opts.forEach((o, i) => {
+      const b = el('button', 'opt'); b.style.animationDelay = (.15 + i * .12) + 's';
+      b.innerHTML = '<span class="rn">' + ROMAN[i] + '</span><span>' + esc(fmt(o.t)) + (o.s ? '<small>' + esc(o.s) + '</small>' : '') + '</span>';
+      b.onclick = async () => { Au.note(i + 2, .1); b.classList.add('pick'); wrap.classList.add('done'); await sleep(900); wrap.remove(); res(i); };
+      wrap.appendChild(b);
+    });
+  });
+}
+
+/* ---- Başlık kartı ---- */
+async function titleCard(k, title, moon) {
+  hudLabel(k); if (moon != null) Sky.set({ moon });
+  const c = el('div', 'card', '<div><div class="k">' + k + '</div><h2>' + title + '</h2><div class="rule"></div></div>');
+  stage.appendChild(c); Au.chime(); await sleep(3000); c.classList.add('out'); await sleep(900); c.remove();
+}
+
+/* ---- İsim formu ---- */
+function askName(v) {
+  return new Promise(res => {
+    v.dock.innerHTML = ''; const f = el('form', 'ask', '<label for="nm">Adın ne?</label><input id="nm" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="…"><button class="btn" type="submit">Işığı yak</button>');
+    v.dock.appendChild(f); const inp = $('input', f); setTimeout(() => inp.focus({ preventScroll: true }), 700);
+    f.onsubmit = e => { e.preventDefault(); const n = inp.value.trim(); if (!n) { inp.focus(); return; } S.name = n.slice(0, 14); save(); Au.chime(); f.remove(); res(); };
+  });
+}
+
+/* ---- Anılar defteri ---- */
+function memories() {
+  const tone = { warm: 'Ona "Seni görüyorum. Yalnız değilsin." diye yazdın.', curious: 'Ona "Kimsin? Neden şimdi?" diye sordun.', brave: 'Ona "Hep sana çevirdim." dedin.' }[S.tone] || '';
+  const share = { song: 'Annenin şarkısını anlattın; telsizin öbür ucunda biri onu mırıldandı.', lost: 'Kaybolduğun geceyi anlattın; Berat "artık ışığı ben yakacağım" dedi.', unsaid: 'Hiç söyleyemediğin şeyi anlattın; Berat hiçbir şey sormadı, sadece dinledi.' }[S.share] || '';
+  return [
+    ['Gece I · Işık Dili', 'İlk kez biri ışığıma karşılık verdi. Uzun ve kısa, kısa ve uzun… ' + tone],
+    ['Gece II · Parazit', 'Telsizin gürültüsünün ardında Berat vardı; bir de kimsenin duymaması gereken ikinci bir ses. ' + share],
+    ['Gece III · Yıldız Haritası', 'Yıldızları sırayla yaktık, sırayla bulduk. Haritaya "' + (S.starName || '…') + '" adını verdik.'],
+    ['Gece IV · Fırtına', S.gave === true ? 'Fırtınada Berat’ın ışığı söndü. Alevimin yarısını ona gönderdim; benimki cılızlaştı, onunki yandı.' : 'Fırtınada Berat’ın ışığı söndü. Işığımı ona çevirdim; yolu gösterdim, alevini kendisi yaktı.'],
+    ['Gece V · Gelgit', 'Sular çekildi ve ortada eski fener belirdi. Yıllardır yarım yanan iki kıyı, nihayet aynı temelin üstünde buluştu.']
+  ];
+}
+function openSheet(extra) {
+  if ($('.sheet')) return;
+  const sh = el('div', 'sheet'), m = memories();
+  let list = '';
+  m.forEach((e, i) => { list += S.mem.includes(i) ? '<div class="mem"><b>' + e[0] + '</b><p>' + esc(fmt(e[1])) + '</p></div>' : '<div class="mem lock"><b>' + e[0].split(' · ')[0] + '</b><p>Henüz yaşanmadı…</p></div>'; });
+  list += '<div class="mem"><b>Kayan yıldızların bıraktığı sözler</b><div class="words">' + WORDS.map((w, i) => '<span class="' + (S.words.includes(i) ? '' : 'no') + '">' + (S.words.includes(i) ? w : '· · ·') + '</span>').join('') + '</div></div>';
+  sh.innerHTML = '<div class="in"><h3>Anılar Defteri<button class="ibtn" id="sx" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3><div class="list">' + list + '</div><div class="foot"></div></div>';
+  const foot = $('.foot', sh), close = () => { sh.remove(); };
+  const b1 = el('button', 'btn ghost', 'Baştan başla'); let armed = false;
+  b1.onclick = () => { if (!armed) { armed = true; b1.textContent = 'Her şey silinecek — emin misin?'; return; } resetSave(false); location.reload(); };
+  const b2 = el('button', 'btn', 'Kapat'); b2.onclick = close; foot.append(b1, b2); $('#sx', sh).onclick = close;
+  sh.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.body.appendChild(sh); b2.focus();
+}
+
+/* ---- Kayan yıldız avı (gizli sözler) ---- */
+function hunt(n) {
+  if (S.words.includes(n)) return () => { };
+  let alive = true, timer = null;
+  const spawn = () => {
+    if (!alive || S.words.includes(n)) return;
+    const s = el('div', 'shoot'), ang = rnd(10, 24), x0 = rnd(.04, .35) * innerWidth, y0 = rnd(.07, .22) * innerHeight;
+    const dx = innerWidth * rnd(.4, .55), dy = dx * Math.tan(ang * Math.PI / 180);
+    s.style.setProperty('--a', ang + 'deg'); document.body.appendChild(s);
+    const an = s.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { transform: `translate(${x0 + dx}px,${y0 + dy}px)`, opacity: 0 }], { duration: 3600, easing: 'linear' });
+    an.onfinish = () => s.remove();
+    const grab = e => {
+      e.preventDefault(); if (S.words.includes(n)) return; S.words.push(n); save(); gems(); an.cancel(); s.remove();
+      Au.chime(); toast('Kayan yıldız bir söz bıraktı: «' + WORDS[n] + '»');
+    };
+    s.addEventListener('pointerdown', grab);
+    timer = setTimeout(spawn, rnd(13000, 19000));
+  };
+  timer = setTimeout(spawn, rnd(6000, 11000));
+  return () => { alive = false; clearTimeout(timer); };
+}
+/* ===== Sahneler 1: açılış, prolog, Gece I (ışık dili), Gece II (parazit) ===== */
+const CH_NAMES = ['Prolog', 'Gece I', 'Gece II', 'Gece III', 'Gece IV', 'Gece V', 'Final'];
+
+function splash() {
+  return new Promise(res => {
+    hud.classList.add('hide'); hudLabel('');
+    Sky.snap({ rise: 0, storm: 0, tide: 0, merge: 0, beamE: 0, beamW: .5, moon: .14 }); Sky.set({ rise: 1 });
+    const v = mount('splash'), fin = S.ch >= 7, started = S.ch > 0;
+    v.top.innerHTML = '<div style="text-align:center"><div class="pre">Güzelce İlerle Aşkım</div><h1><span>Yarım</span><span>Işık</span></h1><div class="sub">Boğaz’ın iki yakası, tek bir lamba.</div></div>';
+    const go = el('div', 'go'); v.dock.appendChild(go);
+    const main = el('button', 'btn', !started ? 'Başla' : fin ? 'Finali yeniden yaşa' : 'Devam et · ' + CH_NAMES[S.ch]);
+    go.appendChild(main);
+    main.onclick = () => { Au.init(); hud.classList.remove('hide'); res(fin ? 6 : S.ch); };
+    if (started) {
+      const nw = el('button', 'btn ghost', 'Yeni oyun'); let armed = false;
+      nw.onclick = () => { if (!armed) { armed = true; nw.textContent = 'Kayıt silinecek — emin misin?'; return; } resetSave(false); location.reload(); };
+      go.appendChild(nw);
+    }
+    if (fin) { const bk = el('button', 'btn ghost', 'Anılar defteri'); bk.onclick = () => openSheet(); go.appendChild(bk); }
+    v.dock.style.cssText = 'position:absolute;left:0;right:0;bottom:6vh;margin:auto';
+    setTimeout(() => main.focus({ preventScroll: true }), 3400);
+  });
+}
+
+async function prolog() {
+  const v = mount(); hudLabel('Prolog'); Sky.set({ beamW: .55, beamE: 0, moon: .14 }); Au.storm(0);
+  await sleep(500);
+  await say(v, [
+    ['n', 'Boğaz’ın iki yakasında, bir zamanlar tek bir fener varmış.'],
+    ['n', 'Bir kış fırtınası lambasını ikiye bölmüş. Yarısı batı kıyısına düşmüş, yarısı doğuya.'],
+    ['n', 'Eskiler derdi ki: iki yarım birbirine doğru yandığında…'],
+    ['n', '…ama cümlenin sonunu kimse hatırlamıyor.'],
+    ['n', 'Batı Feneri’nin bekçisi sensin. Yıllardır yarım bir ışıkla, tek başına.']
+  ]);
+  await askName(v);
+  await say(v, [
+    ['n', 'Memnun oldum, {n}.'],
+    ['n', 'Karşı kıyıdaki fener yıllardır karanlık. Yine de her gece lambanı o yöne çevirirsin. Alışkanlık işte.']
+  ]);
+  const it = await choose(v, [{ t: 'Pas tutmuş bir anahtar' }, { t: 'İçinde hâlâ deniz sesi kalmış bir kabuk' }, { t: 'Katlanmış, hiç gönderilmemiş bir mektup' }], 'Fener odasındaki rafta bir şey durur. Ne?');
+  S.item = ['key', 'shell', 'letter'][it]; save();
+  await say(v, [
+    ['n', 'Bazı geceler gökyüzünden kayan yıldızlar geçer. Yakalayabilirsen, bir söz bırakırlar.'],
+    ['n', 'Ve bu gece… biraz farklı olacak.']
+  ]);
+}
+
+/* ---------- GECE I : IŞIK DİLİ ---------- */
+function rhythmGame(v) {
+  return new Promise(async done => {
+    const ROUNDS = [['S', 'L'], ['S', 'S', 'L'], ['L', 'S', 'L', 'S']];
+    v.top.innerHTML = '<div class="sigs"><div class="round" id="rd"></div><div class="sigrow e"><b>BERAT</b><div class="slots" id="se"></div></div><div class="sigrow w"><b>SEN</b><div class="slots" id="sw"></div></div></div>';
+    const rd = $('#rd', v), se = $('#se', v), sw = $('#sw', v);
+    v.dock.innerHTML = ''; const btn = el('button', 'lampbtn lock', '<span>BAS · BASILI TUT</span>'); btn.setAttribute('aria-label', 'Lamba'); v.dock.appendChild(btn);
+    for (let r = 0; r < ROUNDS.length; r++) {
+      const pat = ROUNDS[r]; let hide = r === 2;
+      rd.textContent = 'Işık ' + (r + 1) + ' / ' + ROUNDS.length;
+      while (true) {
+        sw.innerHTML = ''; se.className = 'slots'; btn.classList.add('lock');
+        se.innerHTML = pat.map(p => '<i class="slot e ' + p + '"></i>').join('');
+        await sleep(800);
+        const sl = se.children;
+        for (let i = 0; i < pat.length; i++) {
+          sl[i].classList.add('on'); Sky.set({ beamE: 1 }); Au.tone(i % 2 ? 784 : 659, pat[i] === 'S' ? .25 : .7, 'sine', .07);
+          await sleep(pat[i] === 'S' ? 260 : 760); Sky.set({ beamE: .04 }); await sleep(320);
+        }
+        if (hide) se.classList.add('hid');
+        btn.classList.remove('lock'); rd.textContent = 'Şimdi sen';
+        const got = await new Promise(res => {
+          const arr = []; let t0 = 0, tm = null;
+          const down = () => { if (t0) return; t0 = performance.now(); tm = setTimeout(() => btn.classList.add('long'), 450); btn.classList.add('dn'); Sky.set({ beamW: 1 }); Au.lampOn(); };
+          const up = () => {
+            if (!t0) return; clearTimeout(tm); const d = performance.now() - t0; t0 = 0; btn.classList.remove('dn', 'long'); Sky.set({ beamW: .6 }); Au.lampOff();
+            const k = d < 450 ? 'S' : 'L'; arr.push(k); sw.appendChild(el('i', 'slot w on ' + k));
+            if (arr.length === pat.length) { clean(); res(arr); }
+          };
+          const kd = e => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); down(); } }, ku = e => { if (e.code === 'Space') up(); };
+          const clean = () => { btn.removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', kd); removeEventListener('keyup', ku); };
+          btn.addEventListener('pointerdown', e => { e.preventDefault(); down(); }); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('keydown', kd); addEventListener('keyup', ku);
+        });
+        btn.classList.add('lock'); await sleep(350);
+        if (got.join('') === pat.join('')) {
+          rd.textContent = 'Berat anladı'; Au.chime(); Sky.set({ beamE: 1 }); await sleep(500); Sky.set({ beamE: .04 }); await sleep(900); break;
+        }
+        [...sw.children].forEach(c => c.classList.add('bad')); rd.textContent = 'Berat yeniden gönderiyor…'; hide = false; Au.tone(150, .5, 'sawtooth', .05, 0, -60); await sleep(1400);
+      }
+    }
+    done();
+  });
+}
+
+async function night1() {
+  const stop = hunt(0);
+  await titleCard('Gece I', 'Işık Dili', .14);
+  const v = mount(); Sky.set({ beamW: .6, beamE: 0 });
+  await say(v, [['n', 'Gece yarısı. Lambanın başındasın, her zamanki gibi.'], ['n', 'Sonra karşı kıyıda bir şey kıpırdadı. Yıllardır karanlık duran fener… bir kez yanıp söndü.']]);
+  Sky.set({ beamE: 1 }); Au.tone(740, .5, 'sine', .08); await sleep(700); Sky.set({ beamE: 0 }); await sleep(900);
+  await say(v, [['n', 'Biri orada. Ve sana bir şey söylemeye çalışıyor.'], ['n', 'Uzun basarak uzun, kısa dokunarak kısa ışık gönder. Bilgisayarda boşluk tuşu da çalışır.']]);
+  await rhythmGame(v); v.top.innerHTML = '';
+  Sky.set({ beamE: .9 });
+  await say(v, [['n', 'Karşı fener bu kez uzun, sakin bir ışık yaktı. Sanki “buradayım” der gibi.']]);
+  const t = await choose(v, [{ t: 'Seni görüyorum. Yalnız değilsin.' }, { t: 'Kimsin? Neden şimdi?' }, { t: 'Işığımı sana çevirdim. Hep sana çevirdim.' }], 'Işıkla ona ne söylemek istersin?');
+  S.tone = ['warm', 'curious', 'brave'][t]; save();
+  for (let i = 0; i < 3; i++) { Sky.set({ beamE: 1 }); Au.tone(880, .2, 'sine', .08); await sleep(260); Sky.set({ beamE: .1 }); await sleep(300); }
+  await say(v, [['n', 'Üç kısa ışık. Anlaşıldı demek.'], ['n', 'Şafak sökerken karşı fener bir kez daha yandı. O gün hiç uyumadın.']]);
+  S.mem.includes(0) || S.mem.push(0); save(); stop();
+}
+
+/* ---------- GECE II : PARAZİT ---------- */
+function radioGame(v) {
+  return new Promise(res => {
+    const ST = [
+      { f: .31, found: false, th: [], msg: '…ışığını gördüm. Ben Berat. Doğu Feneri’nin son bekçisiyim. Babam giderken lambayı yarım bıraktı; ben de yıllardır yarım yaktım.' },
+      { f: .79, found: false, th: [], msg: 'Bunu duyuyorsan kadran sende demektir. Her gece aynı frekansta bekledim, kimseye söylemeden. Anlatacak o kadar şey var ki, hangisinden başlayacağımı bilemedim.' }
+    ];
+    ST.forEach(s => { for (let i = 0; i < s.msg.length; i++) s.th[i] = .1 + Math.random() * .78; });
+    v.top.innerHTML = '<div class="radio"><div class="hd"><span><i class="led" id="led"></i>TELSİZ</span><i id="fr"></i></div><canvas id="sc"></canvas><div class="rtext" id="rt"></div><div><div class="ticks"></div><input class="dialr" id="dl" type="range" min="0" max="1000" step="2" value="560" aria-label="Frekans kadranı"></div><div class="rcap" id="rc">Kadranı yavaşça çevir.</div></div>';
+    v.dock.innerHTML = '';
+    const cvs = $('#sc', v), cx = cvs.getContext('2d'), dl = $('#dl', v), rt = $('#rt', v), rc = $('#rc', v), fr = $('#fr', v), led = $('#led', v);
+    const rad = Au.radio(); let alive = true, lock = 0, lastT = performance.now(), lastTxt = 0, lastMove = performance.now(), cw = 0, ch = 0, f = .56, lastF = f;
+    const sizeIt = () => { const d = Math.min(devicePixelRatio || 1, 2); cw = cvs.clientWidth; ch = cvs.clientHeight; cvs.width = cw * d; cvs.height = ch * d; cx.setTransform(d, 0, 0, d, 0, 0); };
+    setTimeout(sizeIt, 60); addEventListener('resize', sizeIt);
+    const GL = '▒░▓#/*~=+?<>';
+    const loop = now => {
+      if (!alive) return; requestAnimationFrame(loop);
+      const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; f = dl.value / 1000;
+      if (Math.abs(f - lastF) > .002) { lastMove = now; lastF = f; }
+      let k = 0, cl = 0; ST.forEach((s, i) => { let c = clamp(1 - Math.abs(f - s.f) / .085, 0, 1); c = c * c * (3 - 2 * c); if (c > cl) { cl = c; k = i; } });
+      rad.set(cl, f); fr.textContent = 'FREKANS ' + (87.5 + f * 20.5).toFixed(1);
+      const s = ST[k];
+      if (cl > .93 && !s.found) { lock += dt; if (lock > 1.1) { s.found = true; lock = 0; Au.chime(); led.classList.add('on'); rc.textContent = ST[0].found && ST[1].found ? 'İki ses de bulundu.' : 'Bir şey daha olabilir… kadranı başka yerde dene.'; checkEnd(); } } else if (cl <= .93) lock = 0;
+      /* osiloskop */
+      if (cw) {
+        cx.clearRect(0, 0, cw, ch); cx.strokeStyle = 'rgba(255,190,100,' + (.55 + cl * .4) + ')'; cx.lineWidth = 1.5; cx.beginPath();
+        for (let x = 0; x <= cw; x += 3) { const y = ch / 2 + Math.sin(x * .05 + now * .008) * cl * ch * .34 + (Math.random() - .5) * (1 - cl) * ch * .85; x ? cx.lineTo(x, y) : cx.moveTo(x, y); } cx.stroke();
+      }
+      if (now - lastTxt > 90) {
+        lastTxt = now;
+        if (cl < .05) rt.innerHTML = '<span class="g">· · ·  · · · ·  · · ·</span>';
+        else { let h = ''; for (let i = 0; i < s.msg.length; i++) { const c = s.msg[i]; if (c === ' ') h += ' '; else if (s.found && cl > .45 || cl > s.th[i]) h += esc(c); else h += '<span class="g">' + GL[(Math.random() * GL.length) | 0] + '</span>'; } rt.innerHTML = h; }
+        if (!ST[0].found && now - lastMove > 14000) rc.textContent = 'Parazitin içinde bir ses var… biraz daha yavaş.';
+        else if (ST[0].found && !ST[1].found && now - lastMove > 16000) rc.textContent = 'Kadranın öbür ucunda başka bir şey olabilir.';
+      }
+    };
+    requestAnimationFrame(loop);
+    function checkEnd() {
+      if (!(ST[0].found && ST[1].found)) return;
+      const b = el('button', 'btn', 'Sürdür'); v.dock.appendChild(b);
+      b.onclick = () => { alive = false; rad.stop(); removeEventListener('resize', sizeIt); res(); };
+    }
+  });
+}
+
+async function night2() {
+  const stop = hunt(1);
+  await titleCard('Gece II', 'Parazit', .24);
+  const v = mount(); Sky.set({ beamW: .55, beamE: .06 });
+  await say(v, [['n', 'Ertesi gece rafın en altından eski telsizi çıkardın. Yıllardır sustu. Şimdi yalnızca parazit çıkarıyor.'], ['n', 'Dalgaların arasında bir yerde bir ses olmalı.']]);
+  await radioGame(v); v.top.innerHTML = '';
+  await say(v, [['d', 'Sesim geliyor mu? Ben seninkini duyuyorum… çok uzaktan, ama duyuyorum.'], ['d', 'Bana bir şey anlat. Hangi anıyı bu gece benimle paylaşırsın?']]);
+  const c = await choose(v, [{ t: 'Annemin fener odasında söylediği şarkıyı.' }, { t: 'Küçükken kıyıda kaybolduğum geceyi.' }, { t: 'Hiç söyleyemediğim bir şeyi.' }]);
+  S.share = ['song', 'lost', 'unsaid'][c]; save();
+  const rep = [
+    [['d', 'Mırıldan o şarkıyı. Telsiz duysun, ben de duyayım.'], ['d', '…Bu gece uykuya o şarkıyla dalacağım.']],
+    [['d', 'Kaybolduğun gece biri ışık yakmış olmalı.'], ['d', 'Bundan sonra o ışığı ben yakacağım. Söz.']],
+    [['d', 'Söylemediklerin burada güvende.'], ['d', 'Ne zaman istersen. Ben hiçbir yere gitmiyorum.']]
+  ][c];
+  await say(v, rep.concat([['n', 'Telsiz yeniden paraziti buldu. Ama bu kez, sustuğunda bile yalnız hissetmedin.']]));
+  S.mem.includes(1) || S.mem.push(1); save(); stop();
+}
+/* ===== Sahneler 2: Gece III (yıldız haritası), Gece IV (fırtına) ===== */
+
+/* ---------- GECE III : YILDIZ HARİTASI ---------- */
+function starGame(v) {
+  return new Promise(async done => {
+    const PTS = [[9, 78], [24, 46], [39, 68], [53, 28], [67, 56], [80, 18], [92, 42]];
+    const DEC = [[17, 18], [31, 9], [47, 88], [61, 10], [74, 84], [89, 76], [5, 36], [96, 10], [45, 52]];
+    const NS = 'http://www.w3.org/2000/svg';
+    v.top.innerHTML = '<div class="field" id="fd"><svg><g id="ln"></g></svg><div class="tag" id="tg"></div></div>';
+    const fd = $('#fd', v), ln = $('#ln', v), tg = $('#tg', v);
+    DEC.forEach(p => { const d = el('div', 'st dec', '<i></i>'); d.style.left = p[0] + '%'; d.style.top = p[1] + '%'; fd.appendChild(d); });
+    const sts = PTS.map((p, i) => { const d = el('div', 'st', '<i></i>'); d.style.left = p[0] + '%'; d.style.top = p[1] + '%'; d.dataset.i = i; d.setAttribute('role', 'button'); d.setAttribute('aria-label', 'Yıldız ' + (i + 1)); fd.appendChild(d); return d; });
+    const line = (a, b, cls) => { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', PTS[a][0] + '%'); l.setAttribute('y1', PTS[a][1] + '%'); l.setAttribute('x2', PTS[b][0] + '%'); l.setAttribute('y2', PTS[b][1] + '%'); if (cls) l.setAttribute('class', cls); ln.appendChild(l); return l; };
+    const st = { locked: true, idx: 0, n: 0, drag: false, res: null }; let live = null, solid = [];
+    const dropLive = () => { if (live) { live.remove(); live = null; } };
+    const accept = i => {
+      sts[i].classList.add('ok'); Au.note(i);
+      if (i > 0) solid.push(line(i - 1, i)); st.idx++; dropLive();
+      if (st.idx === st.n) { st.locked = true; st.res(true); }
+    };
+    const fail = i => { st.locked = true; sts[i].classList.add('bad'); Au.tone(140, .6, 'sawtooth', .05, 0, -50); dropLive(); st.res(false); };
+    const ctr = i => { const r = sts[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    fd.addEventListener('pointerdown', e => {
+      if (st.locked) return; st.drag = true; try { fd.setPointerCapture(e.pointerId); } catch (x) { }
+      const t = e.target.closest && e.target.closest('.st:not(.dec)');
+      if (t) { const i = +t.dataset.i; if (i === st.idx) accept(i); else if (i > st.idx) return fail(i); }
+      mv(e);
+    });
+    const mv = e => {
+      if (!st.drag || st.locked) return;
+      if (st.idx < st.n) { const c = ctr(st.idx); if (Math.hypot(e.clientX - c[0], e.clientY - c[1]) < 32) accept(st.idx); }
+      if (st.idx > 0 && st.idx < st.n && !st.locked) {
+        const fr = fd.getBoundingClientRect(); if (!live) { live = line(st.idx - 1, st.idx - 1, 'faint'); live.classList.remove('faint'); live.style.opacity = .6; }
+        live.setAttribute('x1', PTS[st.idx - 1][0] + '%'); live.setAttribute('y1', PTS[st.idx - 1][1] + '%');
+        live.setAttribute('x2', ((e.clientX - fr.left) / fr.width * 100) + '%'); live.setAttribute('y2', ((e.clientY - fr.top) / fr.height * 100) + '%');
+      }
+    };
+    fd.addEventListener('pointermove', mv);
+    const end = () => { st.drag = false; dropLive(); }; fd.addEventListener('pointerup', end); fd.addEventListener('pointercancel', end);
+
+    for (const n of [4, 7]) {
+      let assist = n === 4;
+      while (true) {
+        st.locked = true; st.idx = 0; st.n = n; dropLive(); ln.innerHTML = ''; solid = []; sts.forEach(s => s.className = 'st');
+        tg.textContent = 'Sırayı izle…'; await sleep(900);
+        for (let i = 0; i < n; i++) {
+          sts[i].classList.add('lit'); Au.note(i); if (assist && i > 0) line(i - 1, i, 'faint');
+          await sleep(620); sts[i].classList.remove('lit'); await sleep(140);
+        }
+        tg.textContent = 'Şimdi sen: aynı sırayla bağla'; st.locked = false;
+        const ok = await new Promise(r => { st.res = r; });
+        if (ok) break;
+        tg.textContent = 'Yanlış yıldız… yeniden izle'; assist = true; await sleep(1300);
+      }
+      solid.forEach(l => l.classList.add('fin')); Au.chime(); tg.textContent = n === 7 ? 'Harita tamamlandı' : 'Doğru'; await sleep(n === 7 ? 2200 : 1300);
+    }
+    done();
+  });
+}
+
+async function night3() {
+  const stop = hunt(2);
+  await titleCard('Gece III', 'Yıldız Haritası', .38);
+  const v = mount(); Sky.set({ beamW: .5, beamE: .35 });
+  await say(v, [
+    ['n', 'Üçüncü gece gökyüzü açıldı. Telsiz kendiliğinden çıtırdadı.'],
+    ['d', 'Yukarı bak. Dedem bu yıldızlara bakarak yön bulurmuş. Işıkla çizilmiş bir harita var: yıldızların yanış sırasını hatırlayan, yolunu bulur.'],
+    ['d', 'Ben sırayı göstereyim, sen aynı sırayla birleştir. Parmağını yıldızlar arasında sürükleyebilir ya da tek tek dokunabilirsin.']
+  ]);
+  v.dock.innerHTML = '';
+  await starGame(v);
+  await say(v, [['d', 'Bu… tam olarak dedemin anlattığı harita. Yıllardır bir adı yokmuş.']]);
+  v.top.innerHTML = '';
+  const c = await choose(v, [{ t: 'Paddin' }, { t: 'Yol' }, { t: 'Aşk Haritası' }], 'Haritaya bir ad ver.');
+  S.starName = ['Bekleyen', 'Yol', 'Eve Dönüş'][c]; save();
+  await say(v, [['d', '«' + S.starName + '»… Güzel. Artık gökyüzünde de bir adımız var.'], ['n', 'Telsiz bir süre sustu. Sonra Berat, sanki yüksek sesle düşünüyormuş gibi fısıldadı: “Yarın hava bozacak.”']]);
+  S.mem.includes(2) || S.mem.push(2); save(); stop();
+}
+
+/* ---------- GECE IV : FIRTINA ---------- */
+function stormGame(v) {
+  return new Promise(res => {
+    v.top.innerHTML = '<div class="lantern" id="lt"><canvas id="fc" width="600" height="680"></canvas><div class="zones"><div id="zl">◂ SOL</div><div id="zr">SAĞ ▸</div></div></div><div class="meter"><i id="mt"></i></div><div class="hint" id="hn">Rüzgâr alevi iter. Ekranın sol ya da sağ yarısına basılı tutarak alevi ortada tut.</div>';
+    v.dock.innerHTML = '';
+    const cv = $('#fc', v), g = cv.getContext('2d'), zl = $('#zl', v), zr = $('#zr', v), mt = $('#mt', v), hn = $('#hn', v);
+    const DUR = 26; let x = 0, vx = 0, hp = .7, prog = 0, t = 0, ctrl = 0, gust = 0, ng = 2.5, wind = 0, out = false, alive = true, last = performance.now(), eastOff = false, sk = 0;
+    const ph1 = rnd(0, 6), ph2 = rnd(0, 6); const sparks = [];
+    const setCtrl = c => { ctrl = c; zl.classList.toggle('on', c < 0); zr.classList.toggle('on', c > 0); };
+    const pd = e => { if (e.target.closest('button')) return; setCtrl(e.clientX < innerWidth / 2 ? -1 : 1); };
+    const pu = () => setCtrl(0);
+    const kd = e => { if (e.code === 'ArrowLeft' || e.code === 'KeyA') setCtrl(-1); if (e.code === 'ArrowRight' || e.code === 'KeyD') setCtrl(1); };
+    const ku = e => { if (['ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD'].includes(e.code)) setCtrl(0); };
+    v.addEventListener('pointerdown', pd); v.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') pd(e); }); addEventListener('pointerup', pu); addEventListener('pointercancel', pu); addEventListener('keydown', kd); addEventListener('keyup', ku);
+    const clean = () => { alive = false; removeEventListener('pointerup', pu); removeEventListener('pointercancel', pu); removeEventListener('keydown', kd); removeEventListener('keyup', ku); };
+
+    const flame = () => {
+      g.clearRect(0, 0, 600, 680);
+      /* cam fener */
+      g.lineWidth = 3; g.strokeStyle = 'rgba(255,212,138,.45)'; g.fillStyle = 'rgba(180,200,255,.04)';
+      g.beginPath(); g.roundRect ? g.roundRect(120, 150, 360, 440, 34) : g.rect(120, 150, 360, 440); g.fill(); g.stroke();
+      g.fillStyle = '#2a1a14'; g.fillRect(100, 590, 400, 36); g.fillRect(150, 120, 300, 30); g.beginPath(); g.arc(300, 104, 26, 0, 6.28); g.fill();
+      const bx = 300 + x * 82, by = 560, h = out ? 0 : 40 + 190 * hp, lean = x * 40 + wind * 14, fl = Math.sin(t * 22) * 5;
+      if (!out) {
+        const r = 150 + 160 * hp, gl = g.createRadialGradient(bx, by - h * .5, 0, bx, by - h * .5, r); gl.addColorStop(0, 'rgba(255,190,100,' + (.5 * hp + .1) + ')'); gl.addColorStop(1, 'rgba(255,190,100,0)');
+        g.fillStyle = gl; g.fillRect(bx - r, by - h * .5 - r, r * 2, r * 2);
+        const fg = g.createLinearGradient(0, by, 0, by - h); fg.addColorStop(0, '#fff6dc'); fg.addColorStop(.35, '#ffcf7a'); fg.addColorStop(1, 'rgba(255,120,40,.0)');
+        g.fillStyle = fg; g.beginPath(); g.moveTo(bx - 26, by); g.quadraticCurveTo(bx - 34, by - h * .5, bx + lean + fl, by - h); g.quadraticCurveTo(bx + 34, by - h * .5, bx + 26, by); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(120,150,255,.55)'; g.beginPath(); g.ellipse(bx, by - 10, 9, 18, 0, 0, 6.28); g.fill();
+        if (Math.random() < .25 + hp * .2) sparks.push({ x: bx + lean * .5, y: by - h * .8, vx: rnd(-20, 20) + wind * 40, vy: rnd(-60, -120), a: 1 });
+      }
+      g.fillStyle = '#3a2a22'; g.fillRect(bx - 10, by, 20, 30);
+      for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.x += s.vx * .016; s.y += s.vy * .016; s.a -= .02; if (s.a <= 0) { sparks.splice(i, 1); continue; } g.fillStyle = 'rgba(255,200,120,' + s.a + ')'; g.fillRect(s.x, s.y, 3, 3); }
+      /* rüzgâr çizgileri */
+      g.strokeStyle = 'rgba(190,210,255,.25)'; g.lineWidth = 2;
+      for (let i = 0; i < 7; i++) { const yy = 190 + i * 62, xx = ((t * 380 * Math.sign(wind || 1) * (.5 + Math.abs(wind)) + i * 97) % 560 + 560) % 560 + 20; g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx + Math.sign(wind || 1) * (20 + Math.abs(wind) * 40), yy); g.stroke(); }
+    };
+
+    const loop = now => {
+      if (!alive) return; requestAnimationFrame(loop);
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (!out) {
+        t += dt; const ramp = .5 + .5 * Math.min(1, t / 10);
+        gust *= Math.pow(.15, dt); ng -= dt;
+        if (ng < 0) { gust = (Math.random() < .5 ? -1 : 1) * rnd(1.3, 2); ng = rnd(2.4, 4.2); if (Math.random() < .6) Sky.lightning(); }
+        wind = (Math.sin(t * .9 + ph1) * .9 + Math.sin(t * 1.7 + ph2) * .6 + gust) * ramp;
+        const a = wind * 1.0 + ctrl * 3 - x * .8 - vx * 1.5; vx += a * dt; x += vx * dt;
+        if (Math.abs(x) > 1.1) { x = Math.sign(x) * 1.1; vx = 0; }
+        hp = clamp(hp + (Math.abs(x) > .6 ? -.32 : .11) * dt, 0, 1); prog += dt / DUR;
+        if (hp <= 0) { out = true; hn.textContent = 'Alev söndü…'; Sky.set({ beamW: .03 }); showRelight(); }
+        if (!eastOff && prog > .4) { eastOff = true; Sky.set({ beamE: 0 }); toast('Doğu Feneri söndü!'); hn.textContent = 'Berat’ın ışığı söndü. Dayan!'; }
+        if (now - sk > 250) { sk = now; Sky.set({ beamW: .25 + .75 * hp }); }
+        mt.style.width = clamp(prog * 100, 0, 100) + '%';
+        if (prog >= 1) { clean(); res(); return; }
+      }
+      flame();
+    };
+    function showRelight() {
+      const b = el('button', 'btn', 'Yeniden yak'); v.dock.appendChild(b);
+      b.onclick = () => { out = false; hp = .55; x = 0; vx = 0; gust = 0; ng = 2.5; hn.textContent = 'Devam et. Alevi ortada tut.'; Au.chime(); b.remove(); };
+    }
+    requestAnimationFrame(loop);
+  });
+}
+
+async function night4() {
+  const stop = hunt(3);
+  Sky.set({ storm: .9 }); Au.storm(.9);
+  await titleCard('Gece IV', 'Fırtına', .3);
+  const v = mount(); Sky.set({ beamW: .8, beamE: .45 });
+  await say(v, [['n', 'Dördüncü gece hava bozdu. Rüzgâr boğazdan ulumaya başladı.'], ['d', '{n}! Lambanı koru! Alevi rüzgâra verme!']]);
+  await stormGame(v); v.top.innerHTML = '';
+  Sky.set({ storm: .3, beamW: .45 }); Au.storm(.2);
+  await say(v, [
+    ['n', 'Rüzgâr dindiğinde karşı kıyı hâlâ karanlıktı.'],
+    ['d', 'Işığım söndü… yağım bitti. Rüzgâr lambamı yuttu. Seni göremiyorum, {n}.'],
+    ['n', 'Rafta son bir yağ kutusu duruyor. Bir de hâlâ yanan, yarım bir lamba.']
+  ]);
+  const c = await choose(v, [{ t: 'Alevimin yarısını ona gönder', s: 'Işığın cılız kalır; o yanar.' }, { t: 'Işığımı ona çevir, yolunu göster', s: 'Alevini kendisi yakar; sen yönü tutarsın.' }], 'Berat karanlıkta. Ne yaparsın?');
+  S.gave = c === 0; save();
+  if (S.gave) {
+    Sky.set({ beamW: .28 }); await sleep(1200); Sky.set({ beamE: 1 }); Au.chime();
+    await say(v, [['n', 'Alevin titredi, küçüldü. Karşı kıyıda ise küçük bir kıvılcım büyüdü, büyüdü… ve fener yandı.'], ['d', 'Yandı… Senin ışığınla yandı. Bunu hiç unutmayacağım.']]);
+  } else {
+    Sky.set({ beamW: 1 }); await sleep(1400); Sky.set({ beamE: 1 }); Au.chime();
+    await say(v, [['n', 'Işığını boğazın karanlığına sabitledin. Karşı kıyıda önce bir kibrit çakıldı, sonra bir fitil…'], ['d', 'Gördüm! Yolu gördüm! Alevimi kendim yaktım ama ilk kıvılcımı senin ışığın verdi.']]);
+  }
+  await say(v, [['n', 'Rüzgâr çekilirken Berat telsizden fısıldadı: “Yarın gece gelgit boğazın en altına iniyor. Yılda bir kez.”']]);
+  S.mem.includes(3) || S.mem.push(3); save(); stop();
+}
+/* ===== Sahneler 3: Gece V (gelgit), Final ===== */
+const waitBtn = (v, label) => new Promise(r => { const b = el('button', 'btn', label); v.dock.innerHTML = ''; v.dock.appendChild(b); b.onclick = () => { Au.blip(880); r(); }; setTimeout(() => b.focus({ preventScroll: true }), 50); });
+
+/* ---------- GECE V : GELGİT ---------- */
+function walkGame(v) {
+  return new Promise(res => {
+    v.top.innerHTML = '<div style="width:100%"><div class="track"><div class="ln"></div><div class="ru"></div><div class="who w" id="pw"></div><div class="who e" id="pe"></div></div><div class="hint" id="hn">Yürümek için basılı tut. Dalga gelince bırak.</div></div>';
+    /* iz: kum şeridinin hizasına oturt */
+    const tr = $('.track', v), hnt = $('#hn', v), sandY = innerHeight * .62 + innerHeight * .38 * .17, vt = v.getBoundingClientRect().top;
+    tr.style.cssText = 'position:absolute;left:0;right:0;top:' + Math.max(8, sandY - vt - 46) + 'px'; hnt.style.cssText = 'position:absolute;left:0;right:0;top:' + Math.max(60, sandY - vt + 26) + 'px';
+    v.dock.innerHTML = ''; const btn = el('button', 'walk', 'YÜRÜ'); btn.setAttribute('aria-label', 'Yürü'); v.dock.appendChild(btn);
+    const pw = $('#pw', v), pe = $('#pe', v), hn = $('#hn', v), warn = el('div', 'warn'); document.body.appendChild(warn);
+    let hold = false, p = 0, tw = 3.5, warned = false, hit = false, alive = true, last = performance.now(), step = 0;
+    const down = () => { hold = true; btn.classList.add('dn'); }, up = () => { hold = false; btn.classList.remove('dn'); };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); down(); }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    const kd = e => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); down(); } }, ku = e => { if (e.code === 'Space') up(); };
+    addEventListener('keydown', kd); addEventListener('keyup', ku);
+    const place = () => { pw.style.left = (4 + p * 44) + '%'; pe.style.left = (96 - p * 44) + '%'; };
+    const clean = () => { alive = false; removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', kd); removeEventListener('keyup', ku); warn.remove(); };
+    const loop = now => {
+      if (!alive) return; requestAnimationFrame(loop);
+      const dt = Math.min(.05, (now - last) / 1000); last = now; tw -= dt;
+      if (hold) { p = Math.min(1, p + dt * .062); step -= dt; if (step < 0) { step = .42; Au.tone(110 + Math.random() * 30, .1, 'sine', .05); } }
+      if (tw < 1.4 && !warned) { warned = true; hit = false; warn.className = 'warn on'; Au.wave(); hn.textContent = 'Dalga geliyor — bırak!'; }
+      if (warned && tw <= 0 && tw > -.9 && hold && !hit) {
+        hit = true; p = Math.max(0, p - .09); pw.classList.remove('wet'); void pw.offsetWidth; pw.classList.add('wet'); pe.classList.remove('wet'); void pe.offsetWidth; pe.classList.add('wet'); Au.tone(90, .5, 'sawtooth', .05, 0, -30); hn.textContent = 'Islandınız. Biraz geri çekildiniz.';
+      }
+      if (warned && tw <= -.9) { warned = false; warn.className = 'warn'; tw = rnd(4.2, 6); if (!hit) hn.textContent = 'İyi. Devam et.'; }
+      place();
+      if (p >= 1) { clean(); up(); res(); }
+    };
+    place(); requestAnimationFrame(loop);
+  });
+}
+
+function lensGame(v) {
+  return new Promise(res => {
+    const rings = [20, 34, 48, 62, 76, 90].map(r => ({ r }));
+    const half = (side, col) => rings.map(o => '<path d="M150 ' + (150 - o.r) + ' A' + o.r + ' ' + o.r + ' 0 0 ' + (side === 'l' ? 0 : 1) + ' 150 ' + (150 + o.r) + '" fill="none" stroke="' + col + '" stroke-width="2.4" opacity="' + (.35 + o.r / 160) + '"/>').join('') + '<path d="M150 56 L150 244" stroke="' + col + '" stroke-width="2"/>';
+    v.top.innerHTML = '<div class="lens"><svg viewBox="0 0 300 300"><defs><filter id="gl"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g id="hl" filter="url(#gl)">' + half('l', '#ffd48a') + '</g><g id="hr" filter="url(#gl)">' + half('r', '#a9c4ee') + '</g></svg></div>';
+    v.dock.innerHTML = '<div class="uni"><div class="hint">İki yarımı birbirine doğru kaydır.</div><input class="dialr" id="un" type="range" min="0" max="1000" step="2" value="0" aria-label="Yarımları birleştir"></div>';
+    const hl = $('#hl', v), hr = $('#hr', v), un = $('#un', v); let lt = 0, done = false;
+    const upd = () => { const k = un.value / 1000, X = (1 - k) * 120; hl.setAttribute('transform', 'translate(' + (-X) + ' 0)'); hr.setAttribute('transform', 'translate(' + X + ' 0)'); const n = performance.now(); if (n - lt > 90) { lt = n; Au.tone(180 + k * 520, .14, 'sine', .035); } if (k >= .985 && !done) { done = true; un.disabled = true; hl.setAttribute('transform', ''); hr.setAttribute('transform', ''); res(); } };
+    un.addEventListener('input', upd); upd(); setTimeout(() => un.focus({ preventScroll: true }), 300);
+  });
+}
+
+async function night5() {
+  const stop = hunt(4);
+  Sky.set({ storm: 0, moon: 1 }); Au.storm(0);
+  await titleCard('Gece V', 'Gelgit', 1);
+  const v = mount(); Sky.set({ beamW: S.gave ? .35 : .7, beamE: .9 });
+  await say(v, [
+    ['n', 'Fırtına dindi. Beşinci gece ay dolunay oldu ve deniz geri çekilmeye başladı.'],
+    ['d', 'Gelgit bu gece boğazın en altına iniyor. Dedem hep “o gece bir yol açılır” derdi.'],
+    ['d', 'Ben yürüyeceğim, {n}. Sen de gelir misin?']
+  ]);
+  const c = await choose(v, [{ t: 'Geliyorum.' }, { t: 'Korkuyorum. Ama geliyorum.' }]); S.fear = c === 1; save();
+  Sky.set({ tide: 1 });
+  await say(v, [['n', 'Su çekildi. Kıyıdan kıyıya, ayın altında ıslak bir kum şeridi parladı.']]);
+  await walkGame(v); v.top.innerHTML = '';
+  await say(v, [
+    ['n', 'Ortada, sulardan çıkmış eski bir temel duruyor. Fenerin kendisi: dalgaların altında yıllardır bekleyen asıl kule.'],
+    ['n', 'Ve karşında, ışığına yıllarca baktığın ama yüzünü hiç görmediğin biri: Berat.'],
+    ['D', 'Sen… gerçek misin?']
+  ]);
+  const m = await choose(v, [{ t: 'Işığını yıllardır tanıyorum.' }, { t: 'Geç kalmadım, değil mi?' }, { t: 'Hiçbir şey söylemeden elini tut.' }], 'Ne yaparsın?');
+  S.meet = ['light', 'late', 'hand'][m]; save();
+  await say(v, [
+    [['D', 'Ben de seninkini. Sanki ışıkla konuşa konuşa yüzünü öğrenmişim.'], ['D', 'Tam zamanındasın. Yıllardır tam bu gelgiti bekliyordum.'], ['n', 'Eli soğuktu; ama tuttuğun an ikinizin de titremesi durdu.']][m],
+    ...(m === 2 ? [['D', 'Konuşmamıza gerek yok. Işık yetiyor.']] : [])
+  ]);
+  const itemTxt = { key: 'Cebindeki pas tutmuş anahtar, temelin demir kapısındaki kilide tam uydu.', shell: 'Kabuğu kulağına tuttun; içindeki deniz sesi dalgaların sesiyle aynı perdeden çaldı ve taş kapı kendiliğinden aralandı.', letter: 'Hiç göndermediğin mektubu çıkardın. Berat cebinden aynı kâğıdın diğer yarısını çıkardı; kenarlar tam oturdu ve kapı aralandı.' }[S.item] || 'Kapı kendiliğinden aralandı.';
+  await say(v, [['n', itemTxt], ['n', 'İçeride tozlu bir lamba odası, ortasında eksik bir yuva. Sen yıllardır cilaladığın yarım merceği, Berat kendi yarısını çıkardı. İki yarım birbirine bakıyordu.']]);
+  await lensGame(v);
+  const fl = el('div', 'flash go'); document.body.appendChild(fl); Au.chime(); Sky.set({ merge: 1, beamW: 1, beamE: 1 }); setTimeout(() => Au.chime(), 600); setTimeout(() => fl.remove(), 2700);
+  await sleep(1300); v.top.innerHTML = ''; v.dock.innerHTML = '';
+  S.mem.includes(4) || S.mem.push(4); save(); stop();
+}
+
+/* ---------- FİNAL ---------- */
+function letterHTML() {
+  const T = { warm: 'İlk gece ışığını gördüğümde “yalnız değilsin” demiştim sana. Hâlâ aynı şeyi söylüyorum.', curious: 'İlk gece “Kimsin, neden şimdi?” diye sormuştum. Şimdi biliyorum: şimdi, çünkü tam zamanıydı.', brave: 'İlk gece “hep sana çevirdim” demiştim. Yıllardır yaptığım şeyi nihayet yüksek sesle söyleyebildim.' }[S.tone] || '';
+  const SH = { song: 'Sana annemin şarkısını anlattım; telsizin öbür ucunda onu mırıldandığını duyunca şarkının artık ikimizin olduğunu anladım.', lost: 'Sana kaybolduğum geceyi anlattım; “artık ışığı ben yakacağım” dedin. Yaktın da.', unsaid: 'Sana hiç söyleyemediklerimi anlattım; sustuğunda bile dinlediğini hissettim.' }[S.share] || '';
+  const G = S.gave ? 'Fırtınada alevimin yarısını sana verdim ve hiç pişman olmadım; çünkü senin ışığın yandığında benimki de yeniden büyüdü.' : 'Fırtınada ışığımı sana çevirdim, alevi sen yaktın. Birini yolundan çevirmeden aydınlatabileceğimi öğrendim.';
+  const M = { light: 'Yüzünü ilk kez gördüğümde, ışığının sana ne kadar benzediğini fark ettim.', late: '“Geç kalmadım, değil mi?” diye sormuştum. “Tam zamanındasın” dedin ve yıllardır ilk kez acele etmedim.', hand: 'O gece sana bir şey söylemedim, yalnızca elini tuttum. Sanırım en doğru cümle buydu.' }[S.meet] || '';
+  const F = S.fear ? ' Korkuyordum, yine de yürüdüm. Bunu bilmeni isterim.' : '';
+  return '<p>Sevgili Berat,</p><p>' + T + '</p><p>' + SH + '</p><p>Gökyüzündeki haritaya «' + esc(S.starName || 'Yol') + '» dedik. Yönünü kaybeden biri o yıldızlara baktığında bizi bulacak.</p><p>' + G + '</p><p>' + M + F + '</p><p>Lamba artık tek parça. Bundan sonra hangi kıyıda olursam olayım, ışığım sana doğru yanacak.</p><p class="sg">— ' + esc(S.name || 'Yolcu') + '</p>';
+}
+
+async function finale() {
+  hudLabel('Final'); Sky.set({ merge: 1, beamW: 1, beamE: 1, tide: 1, storm: 0, moon: 1, rise: 1 }); Au.storm(0);
+  const v = mount(); await sleep(900);
+  await say(v, [
+    ['n', 'Lamba tek parça olarak yandı. Işık iki kıyıya, sonra tüm boğaza yayıldı.'],
+    ['n', 'Yıllardır yarım yanan iki fener, ilk kez birbirine değil ileriye baktı: birlikte.'],
+    ['n', S.gave ? 'Alevinin yarısını vermiştin. Berat’ın elindeki ışık kendiliğinden sana geri aktı: artık iki yarım değil, iki kez tamdınız.' : 'İkiniz de kendi alevinizi getirmiştiniz. Tek lambada iki ışık yan yana durdu ve ikisi de eksik değildi.'],
+    ['D', '“İki yarım birbirine doğru yandığında…” Cümlenin sonunu şimdi hatırlıyorum, {n}.'],
+    ['D', '“…bir yol açılır, ve o yolun sonunda biri bekliyor olur.”']
+  ]);
+  /* mektup */
+  v.top.innerHTML = '<div class="letterwrap"><div class="letter" tabindex="0">' + letterHTML() + '</div></div>';
+  await waitBtn(v, 'Devam');
+  const all = S.words.length >= 5;
+  if (all) {
+    v.top.innerHTML = '<div class="letterwrap"><div class="letter secret"><div class="endtag">Gizli not</div><div class="big">' + WORDS.map(w => '<span>' + esc(w) + '</span>').join(' ') + '.</div><p style="font:italic 400 19px/1.55 var(--serif);text-align:center">Kayan yıldızların bıraktığı sözler yan yana geldi. Telsizdeki ilk ses, hep bu cümleydi. Sen yalnızca duymayı bekliyordun.</p><p class="sg" style="text-align:right;margin-top:12px;font-size:1.1em">— Berat</p></div></div>';
+    Au.chime(); await waitBtn(v, 'Devam');
+  }
+  /* son ekran */
+  const name = S.gave ? 'Karşılık' : 'İki Alev';
+  v.top.innerHTML = '<div class="endbox"><div class="endtag">Son · ' + name + (all ? ' · Gizli Son' : '') + '</div><h2 class="endh">Yarım Işık</h2><p class="endp">' + (all ? 'Hiçbir söz yarım kalmadı.' : 'Gökyüzünde söylenmemiş bir cümle kalmış gibi… (' + S.words.length + '/5 söz)') + '</p></div>';
+  const row = el('div', 'endrow'); v.dock.innerHTML = ''; v.dock.appendChild(row);
+  const b1 = el('button', 'btn', 'Anılar defteri'), b2 = el('button', 'btn ghost', all ? 'Yeniden yaşa' : 'Gökyüzüne yeniden bak');
+  b1.onclick = () => openSheet(); b2.onclick = () => { resetSave(true); location.reload(); };
+  row.append(b1, b2); b1.focus({ preventScroll: true });
+  await new Promise(() => { });
+}
+/* ===== Başlatıcı ===== */
+const CHAPTERS = [prolog, night1, night2, night3, night4, night5, finale];
+
+async function main() {
+  buildHud();
+  /* #ch=N ile doğrudan bölüme atlanabilir (test / bölüm seçimi) */
+  const m = /ch=(\d)/.exec(location.hash);
+  let start;
+  if (m) { start = clamp(+m[1], 0, 6); hud.classList.remove('hide'); Sky.snap({ rise: 1 }); }
+  else start = await splash();
+  try {
+    for (let i = start; i < CHAPTERS.length; i++) { S.ch = i; save(); await CHAPTERS[i](); }
+    S.ch = 7; save();
+  } catch (e) {
+    console.error(e);
+    const v = mount(); v.top.innerHTML = '<div style="text-align:center"><p class="endp">Işık bir an titredi. Sayfayı yenile; kaldığın yerden devam edersin.</p></div>';
+    const b = el('button', 'btn', 'Yenile'); b.onclick = () => location.reload(); v.dock.appendChild(b);
+  }
+}
+window.YI = { S: () => S, save };
+document.addEventListener('contextmenu', e => e.preventDefault());
+main();
+</script>
+</body>
+</html>
