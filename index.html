@@ -893,7 +893,7 @@ async function night3() {
   await say(v, [['d', 'Bu… tam olarak dedemin anlattığı harita. Yıllardır bir adı yokmuş.']]);
   v.top.innerHTML = '';
   const c = await choose(v, [{ t: 'Paddin' }, { t: 'Yol' }, { t: 'Aşk Haritası' }], 'Haritaya bir ad ver.');
-  S.starName = ['Bekleyen', 'Yol', 'Eve Dönüş'][c]; save();
+  S.starName = ['Paddin', 'Yol', 'Aşk Haritası'][c]; save();
   await say(v, [['d', '«' + S.starName + '»… Güzel. Artık gökyüzünde de bir adımız var.'], ['n', 'Telsiz bir süre sustu. Sonra Berat, sanki yüksek sesle düşünüyormuş gibi fısıldadı: “Yarın hava bozacak.”']]);
   S.mem.includes(2) || S.mem.push(2); save(); stop();
 }
